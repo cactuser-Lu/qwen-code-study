@@ -1,0 +1,17 @@
+{
+  "notes": {
+    "onboarding": {
+      "title": "入职笔记",
+      "body": "第一天配置开发环境，阅读项目说明，并完成一次本地测试。"
+    }
+  },
+  "model": {
+    "rounds": [
+      [
+        { "type": "text_delta", "text": "先配置开发环境，" },
+        { "type": "text_delta", "text": "然后阅读说明并运行本地测试。" },
+        { "type": "model_end" }
+      ]
+    ]
+  }
+}
