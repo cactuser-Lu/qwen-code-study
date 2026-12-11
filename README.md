@@ -2,7 +2,7 @@
 
 用 TypeScript 逐章重建一个可离线练习的 CLI Agent。课程围绕同一份入职笔记展开，最终会串起模型流、工具调用与结果回填、审批、取消和会话恢复。[架构与路线图](Qwen-Code-学习版架构与路线图.md)
 
-参考版已完成 **第 06 章 · Chat Completions 流式适配**。前五章依次完成[单轮文本](docs/01-single-round-streaming.md)、[工具回填](docs/02-read-note-tool-loop.md)、[写入审批](docs/03-update-note-approval.md)、[取消与预算](docs/04-cancellation-and-budget.md)和[会话恢复](docs/05-session-transcript.md)。[第 06 章](docs/06-chat-completions-stream.md)用本地回环服务验收真实 HTTP 和 SSE。
+参考版已完成 **第 07 章 · 单进程事件驱动编排**。前五章依次完成[单轮文本](docs/01-single-round-streaming.md)、[工具回填](docs/02-read-note-tool-loop.md)、[写入审批](docs/03-update-note-approval.md)、[取消与预算](docs/04-cancellation-and-budget.md)和[会话恢复](docs/05-session-transcript.md)。[第 06 章](docs/06-chat-completions-stream.md)走通流式 HTTP，[第 07 章](docs/07-event-driven-orchestration.md)用同一组场景对比两种编排。
 
 ## 快速开始
 
@@ -17,7 +17,7 @@ npm run study:reference -- --prompt "修改入职笔记标题" --scenario update
 npm test
 ```
 
-前两条命令显示各自的 CLI 帮助，接着演示单轮文本、读取和批准写入。`npm test` 运行两套 CLI 的启动检查与参考版的各章验收。单独运行 `npm run test:chapter-06` 即可启动回环服务并验证适配器。
+前两条命令显示各自的 CLI 帮助，接着演示单轮文本、读取和批准写入。`npm test` 运行两套 CLI 的启动检查与参考版的各章验收。`npm run test:chapter-06` 验证 HTTP 适配器，`npm run test:chapter-07` 对比顺序与事件驱动编排。CLI 默认采用顺序编排，可加 `--orchestration events` 切换。
 
 需要运行严格类型检查时，先根据锁文件安装开发依赖。
 

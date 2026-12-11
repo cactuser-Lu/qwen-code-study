@@ -33,6 +33,7 @@ const help = [
   `  ${command} --prompt "上次标题改成了什么" --scenario recall-note --session <id> --transcript <path>`,
   "  --session <id> --transcript <path>  记录完整轮次，并在下次启动时恢复该会话",
   "  --chat-endpoint <url> --chat-model <name>  使用 Chat Completions 流（默认 study-model）",
+  "  --orchestration <sequential|events>  选择顺序或事件驱动编排（默认 sequential）",
   `  --max-model-rounds <n>  每次请求的模型轮数上限（默认 ${DEFAULT_MAX_MODEL_ROUNDS}）`,
 ].join("\n");
 
@@ -51,6 +52,7 @@ async function main() {
         transcript: { type: "string" },
         "chat-endpoint": { type: "string" },
         "chat-model": { type: "string" },
+        orchestration: { type: "string" },
         "max-model-rounds": { type: "string" },
       },
     }).values;
@@ -80,6 +82,10 @@ async function main() {
     }
     if (args["chat-model"] !== undefined && (!chatEndpoint || !args["chat-model"].trim())) {
       throw new Error("--chat-model 需要非空模型名，并与 --chat-endpoint 一起使用。");
+    }
+    if (args.orchestration !== undefined && args.orchestration !== "sequential" &&
+        args.orchestration !== "events") {
+      throw new Error("--orchestration 可选 sequential 或 events。");
     }
     const rawBudget = args["max-model-rounds"];
     if (rawBudget !== undefined) {
@@ -137,6 +143,7 @@ async function main() {
       approval,
       signal: controller.signal,
       maxModelRounds,
+      orchestration: args.orchestration,
     })) {
       if (event.type === "text_delta") {
         process.stdout.write(event.text);

@@ -431,3 +431,5 @@ npm run typecheck
 | 取消和 HTTP 错误 | 取消关闭服务端响应，用户轮报告 `cancelled`。HTTP 429 回传带状态码的错误。两条路径上工具执行次数都为零。 |
 
 连接自己启动的兼容回环服务时，可把完整接口地址传给 CLI，例如 `--chat-endpoint http://127.0.0.1:8123/v1/chat/completions`，并按服务需要追加 `--chat-model`。课程验收脚本每次自行选择端口。如果文字出现乱码，先核对 UTF-8 解码是否跨块保留状态。若工具参数拼接错误，先看同轮的分片索引和结束标记。
+
+完成后进入 [第 07 章 · 单进程事件驱动编排](07-event-driven-orchestration.md)。
