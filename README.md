@@ -2,11 +2,11 @@
 
 用 TypeScript 逐章重建一个单进程 CLI Agent。课程以入职笔记为贯穿示例，从一次流式回答开始，依次加入工具回填、写入审批、取消、会话恢复、HTTP 流式适配和事件驱动编排。源码对照采用本地 Qwen Code 提交 `e24ee67af6`。[架构与路线图](Qwen-Code-学习版架构与路线图.md)
 
-第 08、09 章把同一个 Agent 接入本地 Node.js 服务与 React Web Shell，支持多会话管理、流式对话和历史恢复。
+第 08–12 章把同一个 Agent 接入本地 Node.js 服务与 React Web Shell，依次加入会话管理、真实模型切换、流式 Markdown 和带审批的本地工具。
 
 ## 环境与启动
 
-在项目根目录 `qwen-code-study/` 运行命令。需要 Node.js **22.18.0 或更高版本**和 npm **10 或更高版本**。CLI 和行为测试使用 Node.js 内置能力，模型脚本和 HTTP 回环服务都在本机运行。
+在项目根目录 `qwen-code-study/` 运行命令。需要 Node.js **22.18.0 或更高版本**和 npm **10 或更高版本**。课程验收使用本机模型夹具和 HTTP 回环服务。第 12 章在 Windows 使用系统 PowerShell，其他平台需要 `pwsh`。
 
 ```powershell
 npm run study:reference -- --help
@@ -30,13 +30,17 @@ npm ci
 npm run web
 ```
 
-打开 [http://127.0.0.1:4173](http://127.0.0.1:4173)。可以新建、切换、重命名和删除会话。发送「读取我的入职笔记」可以观察工具调用与逐步显示的回复，点击「停止回复」可以取消当前请求。参考版会话保存在 `.web-shell/reference/`，刷新页面或重启服务后仍可查看。用 Ctrl+C 停止服务。
+打开 [http://127.0.0.1:4173](http://127.0.0.1:4173)。可以新建、筛选、切换、重命名和删除会话。参考版会话保存在 `.web-shell/reference/`，刷新页面或重启服务后仍可查看。用 Ctrl+C 停止服务。
 
-默认使用本地演示模型，启动时无需 API Key。[第 08 章](docs/08-web-shell-server.md)包含兼容 Chat Completions 的服务端配置。完成两章手写后，运行 `npm run web:handwriting`，其会话保存在 `.web-shell/handlewriting/`。
+- **真实模型**。打开「模型设置」，填写供应方的完整 Chat Completions 地址、模型 ID 和 API Key。保存后从输入框下方选择真实模型。随时可切回「本地模拟」。网页录入的密钥仅在当前服务进程中使用。[第 10 章](docs/10-web-shell-model-settings.md)
+- **流式 Markdown**。在本地模拟中发送「用 Markdown 展示学习任务」，观察标题、表格和代码块逐步出现，也可以点击「停止回复」。[第 11 章](docs/11-web-shell-react-markdown.md)
+- **本地工具**。发送「读取文件 onboarding.json」或「列出工作区文件」，在网页批准一次。默认工作区为 `fixtures/`，可通过 `QWEN_STUDY_WEB_WORKSPACE` 指定练习目录。[第 12 章](docs/12-web-shell-local-tools.md)
+
+手写版用 `npm run web:handwriting` 启动，其会话保存在 `.web-shell/handlewriting/`。
 
 ## 学习顺序与逐章自验
 
-按 00 → 09 跟做。00–07 章构建 CLI Agent，08–09 章依次加入服务端和网页。每章先读目标和演示，再修改 `handlewriting/` 下该章列出的文件，最后运行对应的手写验收。教程代码块给出当章的关键代码与新增文件。后续章节会在同一路径上扩展功能。
+按 00 → 12 跟做。00–07 章构建 CLI Agent，08–09 章加入服务端和网页，10–12 章扩展模型、前端与本地工具。每章先读目标和演示，再修改 `handlewriting/` 下该章列出的文件，最后运行对应的手写验收。后续章节会在同一路径上扩展功能。
 
 | 章节 | 完成后能观察到什么 | 参考版验收 | 手写版自验 |
 | --- | --- | --- | --- |
@@ -50,20 +54,23 @@ npm run web
 | [07 · 单进程事件驱动编排](docs/07-event-driven-orchestration.md) | 同一场景在两种编排下的请求、审批、事件、终态和副作用一致（9 项） | `npm run test:chapter-07` | `npm run test:chapter-07 -- handlewriting` |
 | [08 · Web Shell 服务端](docs/08-web-shell-server.md) | HTTP 会话管理、SSE 对话与工具回填、重启恢复、断连取消（4 项） | `npm run test:chapter-08` | `npm run test:chapter-08 -- handlewriting` |
 | [09 · React Web Shell](docs/09-react-web-shell.md) | React 构建产物和流式 API 由同一服务提供，支持浏览器会话管理和对话（1 项自动检查，另含浏览器自验） | `npm run test:chapter-09` | `npm run test:chapter-09 -- handlewriting` |
+| [10 · 模型配置与切换](docs/10-web-shell-model-settings.md) | 模拟与真实模型共享会话历史，密钥只在服务端发送（1 项） | `npm run test:chapter-10` | `npm run test:chapter-10 -- handlewriting` |
+| [11 · React 分层与流式 Markdown](docs/11-web-shell-react-markdown.md) | 会话、对话和渲染各有模块，增量与历史共用 GFM 渲染（1 项） | `npm run test:chapter-11` | `npm run test:chapter-11 -- handlewriting` |
+| [12 · 本地工具与网页审批](docs/12-web-shell-local-tools.md) | 工作区读取、PowerShell 启动、单次审批、取消与工具回填（3 项） | `npm run test:chapter-12` | `npm run test:chapter-12 -- handlewriting` |
 
 ## 整体验收
 
-`npm test` 运行 **56 项检查**，包括两套 CLI 的 4 项启动检查和参考版 01–09 章的 52 项验收。可用下面的命令体验完整的参考版写入流程。CLI 默认使用顺序编排，加上 `--orchestration events` 切换到事件驱动编排。
+`npm test` 运行 **61 项检查**，包括两套 CLI 的 4 项启动检查和参考版 01–12 章的 57 项验收。可用下面的命令体验完整的参考版写入流程。CLI 默认使用顺序编排，加上 `--orchestration events` 切换到事件驱动编排。
 
 ```powershell
 npm test
 npm run study:reference -- --prompt "修改入职笔记标题" --scenario update-note --approval approve --orchestration events
 ```
 
-演示应输出「已更新笔记标题：入职准备清单」。手写版做完第 09 章后，在同一目录复跑全套 52 项验收，再检查 Node.js 和网页代码的类型。
+演示应输出「已更新笔记标题：入职准备清单」。手写版做完第 12 章后，在同一目录复跑全套 57 项验收，再检查 Node.js 和网页代码的类型。
 
 ```powershell
-1..9 | ForEach-Object {
+1..12 | ForEach-Object {
     $chapter = '{0:00}' -f $_
     npm run "test:chapter-$chapter" -- handlewriting
     if ($LASTEXITCODE -ne 0) { throw "第 $chapter 章验收失败。" }

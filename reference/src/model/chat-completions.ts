@@ -141,7 +141,8 @@ export function createChatCompletionsModel(options: ChatCompletionsOptions): Mod
         if (chunk.error != null) {
           const message = isObject(chunk.error) && typeof chunk.error.message === "string"
             ? chunk.error.message : "未知错误";
-          throw new Error(`Chat Completions 流错误：${message}`);
+          const safeMessage = options.apiKey ? message.replaceAll(options.apiKey, "[已隐藏]") : message;
+          throw new Error(`Chat Completions 流错误：${safeMessage}`);
         }
         if (!Array.isArray(chunk.choices)) throw new Error("Chat Completions 分片缺少 choices。");
         if (chunk.choices.length === 0) continue;

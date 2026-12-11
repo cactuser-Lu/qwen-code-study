@@ -1,10 +1,11 @@
 import type { TurnEndReason } from "../../src/core/protocol.ts";
 import { readSseData } from "../../src/model/chat-sse.ts";
-import type { SessionSummary, WebEvent, WebSession } from "../../src/server/web-protocol.ts";
+import type { ModelSettings, SessionSummary, WebEvent, WebSession } from "../../src/server/web-protocol.ts";
 
 const sessionsPath = "/api/sessions";
 const pathFor = (id: string) => `${sessionsPath}/${encodeURIComponent(id)}`;
 const jsonHeaders = { "Content-Type": "application/json" };
+const modelSettingsPath = "/api/model-settings";
 
 async function checked(response: Response) {
   if (response.ok) return response;
@@ -17,6 +18,13 @@ async function json<T>(path: string, options?: RequestInit): Promise<T> {
 }
 
 export const listSessions = (signal?: AbortSignal) => json<SessionSummary[]>(sessionsPath, { signal });
+export const getModelSettings = (signal?: AbortSignal) => json<ModelSettings>(modelSettingsPath, { signal });
+export const saveModelSettings = (settings: {
+  endpoint: string; models: string[]; apiKey?: string; clearKey: boolean;
+}) => json<ModelSettings>(modelSettingsPath, {
+  method: "PUT", headers: jsonHeaders, body: JSON.stringify(settings),
+});
+export const clearModelSettings = () => json<ModelSettings>(modelSettingsPath, { method: "DELETE" });
 export const loadSession = (id: string, signal?: AbortSignal) => json<WebSession>(pathFor(id), { signal });
 export const createSession = () => json<SessionSummary>(sessionsPath, {
   method: "POST", headers: jsonHeaders, body: "{}",
@@ -28,13 +36,19 @@ export async function deleteSession(id: string): Promise<void> {
   await checked(await fetch(pathFor(id), { method: "DELETE" }));
 }
 
+export async function replyToApproval(id: string, token: string, approved: boolean): Promise<void> {
+  await checked(await fetch(`${pathFor(id)}/approval`, {
+    method: "POST", headers: jsonHeaders, body: JSON.stringify({ token, approved }),
+  }));
+}
+
 export async function streamTurn(
-  id: string, prompt: string, signal: AbortSignal, onEvent: (event: WebEvent) => void,
+  id: string, prompt: string, modelId: string, signal: AbortSignal, onEvent: (event: WebEvent) => void,
 ): Promise<TurnEndReason> {
   const response = await checked(await fetch(`${pathFor(id)}/turns`, {
     method: "POST",
     headers: { ...jsonHeaders, Accept: "text/event-stream" },
-    body: JSON.stringify({ prompt }),
+    body: JSON.stringify({ prompt, modelId }),
     signal,
   }));
   if (!response.body) throw new Error("服务器未返回对话流。");

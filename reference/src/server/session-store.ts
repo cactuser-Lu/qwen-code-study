@@ -35,8 +35,8 @@ export function createSessionStore(directory: string) {
     }
   }
 
-  async function save(id: string, title: string): Promise<SessionSummary> {
-    const summary = { id, title, updatedAt: new Date().toISOString() };
+  async function save(id: string, title: string, modelId?: string): Promise<SessionSummary> {
+    const summary = { id, title, updatedAt: new Date().toISOString(), modelId };
     await mkdir(directory, { recursive: true });
     const path = file(id, "json");
     const temporary = `${path}.${randomUUID()}.tmp`;

@@ -10,7 +10,7 @@
   "scripts": {
     "study:reference": "node reference/src/cli/main.ts",
     "study:handwriting": "node handlewriting/src/cli/main.ts",
-    "test": "node --test --test-skip-pattern=chapter-01-starter checks/smoke.test.mjs checks/chapter-01.test.mjs checks/chapter-02.test.mjs checks/chapter-03.test.mjs checks/chapter-04.test.mjs checks/chapter-05.test.mjs checks/chapter-06.test.mjs checks/chapter-07.test.mjs checks/chapter-08.test.mjs checks/chapter-09.test.mjs",
+    "test": "node --test --test-skip-pattern=chapter-01-starter checks/smoke.test.mjs checks/chapter-01.test.mjs checks/chapter-02.test.mjs checks/chapter-03.test.mjs checks/chapter-04.test.mjs checks/chapter-05.test.mjs checks/chapter-06.test.mjs checks/chapter-07.test.mjs checks/chapter-08.test.mjs checks/chapter-09.test.mjs checks/chapter-10.test.mjs checks/chapter-11.test.mjs checks/chapter-12.test.mjs",
     "test:starter": "node --test --test-name-pattern=chapter-01-starter checks/smoke.test.mjs",
     "test:chapter-01": "node checks/chapter-01.test.mjs",
     "test:chapter-02": "node checks/chapter-02.test.mjs",
@@ -28,7 +28,10 @@
     "web:server:handwriting": "node handlewriting/src/server/main.ts",
     "typecheck:web": "tsc --project tsconfig.web.json",
     "test:chapter-08": "node checks/chapter-08.test.mjs",
-    "test:chapter-09": "node checks/chapter-09.test.mjs"
+    "test:chapter-09": "node checks/chapter-09.test.mjs",
+    "test:chapter-10": "node checks/chapter-10.test.mjs",
+    "test:chapter-11": "node checks/chapter-11.test.mjs",
+    "test:chapter-12": "node checks/chapter-12.test.mjs"
   },
   "devDependencies": {
     "@types/node": "22.20.4",
@@ -39,6 +42,8 @@
   },
   "dependencies": {
     "react": "19.2.9",
-    "react-dom": "19.2.9"
+    "react-dom": "19.2.9",
+    "react-markdown": "10.1.0",
+    "remark-gfm": "4.0.1"
   }
 }

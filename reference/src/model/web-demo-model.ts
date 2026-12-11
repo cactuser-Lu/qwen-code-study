@@ -1,4 +1,5 @@
 import { setTimeout } from "node:timers/promises";
+import type { ToolCall } from "../core/protocol.ts";
 import type { ModelPort } from "./model-port.ts";
 
 interface DemoReply {
@@ -96,7 +97,25 @@ const fallbackReply = (content: string, previous: string | undefined) =>
 
 - 输入含 **入职笔记**：体验 \`read_note\` 工具调用回填
 - 输入含 **学习计划**：查看一份带表格与任务清单的 Markdown 回复
-- 输入含 **示例** 或 **渲染**：查看覆盖全部常用语法的 Markdown 验收样例`;
+- 输入含 **示例** 或 **渲染**：查看覆盖全部常用语法的 Markdown 验收样例
+- 输入 **列出工作区文件** 或 **读取文件 onboarding.json**：体验本地工具审批`;
+
+const localCommands = new Map([
+  ["列出工作区文件", "Get-ChildItem -Name"], ["显示当前目录", "Get-Location"], ["显示当前时间", "Get-Date"],
+]);
+
+function localCall(prompt: string): ToolCall | undefined {
+  const file = /^读取文件\s+(.+)$/s.exec(prompt.trim());
+  if (file) return { callId: "web-file", name: "read_file", arguments: { path: file[1].trim() } };
+  const command = localCommands.get(prompt.trim());
+  return command ? { callId: "web-command", name: "run_command", arguments: { command } } : undefined;
+}
+
+function toolReply(output: string) {
+  const preview = output.slice(0, 1200);
+  const fence = "`".repeat(Math.max(3, ...Array.from(preview.matchAll(/`+/g), ([part]) => part.length + 1)));
+  return `### 工具结果\n\n${fence}text\n${preview}\n${fence}${preview.length < output.length ? "\n\n已省略结果余下部分。" : ""}`;
+}
 
 export function createWebDemoModel(): ModelPort {
   const replies: readonly DemoReply[] = [
@@ -105,8 +124,14 @@ export function createWebDemoModel(): ModelPort {
   ];
 
   return {
-    async *stream({ messages, signal }) {
+    async *stream({ messages, signal, toolSchemas }) {
       const latest = messages.at(-1);
+      const local = latest?.role === "user" ? localCall(latest.content) : undefined;
+      if (local && toolSchemas.some(({ name }) => name === local.name)) {
+        yield { type: "tool_call", call: local };
+        yield { type: "model_end" };
+        return;
+      }
       if (latest?.role === "user" && latest.content.includes("入职笔记")) {
         yield { type: "tool_call", call: {
           callId: "web-read", name: "read_note", arguments: { id: "onboarding" },
@@ -118,7 +143,9 @@ export function createWebDemoModel(): ModelPort {
       const userMessages = messages.filter((message) => message.role === "user");
       const previous = userMessages.at(-2)?.content;
       const text = latest?.role === "tool"
-        ? latest.result.status === "success"
+        ? latest.result.callId !== "web-read"
+          ? latest.result.status === "success" ? toolReply(latest.result.output) : `工具未执行或执行失败：${latest.result.message}`
+          : latest.result.status === "success"
           ? `已读取工作区里的笔记。\n\n### 入职笔记\n\n> ${latest.result.output.replace("\n", "\n> ")}\n\n接下来可以把正文改写成学习计划，试试发送 **学习计划**。`
           : `读取笔记失败：${latest.result.message}`
         : latest?.role === "user"
