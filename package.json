@@ -10,7 +10,7 @@
   "scripts": {
     "study:reference": "node reference/src/cli/main.ts",
     "study:handwriting": "node handlewriting/src/cli/main.ts",
-    "test": "node --test --test-skip-pattern=chapter-01-starter checks/smoke.test.mjs checks/chapter-01.test.mjs checks/chapter-02.test.mjs checks/chapter-03.test.mjs checks/chapter-04.test.mjs checks/chapter-05.test.mjs checks/chapter-06.test.mjs checks/chapter-07.test.mjs",
+    "test": "node --test --test-skip-pattern=chapter-01-starter checks/smoke.test.mjs checks/chapter-01.test.mjs checks/chapter-02.test.mjs checks/chapter-03.test.mjs checks/chapter-04.test.mjs checks/chapter-05.test.mjs checks/chapter-06.test.mjs checks/chapter-07.test.mjs checks/chapter-08.test.mjs checks/chapter-09.test.mjs",
     "test:starter": "node --test --test-name-pattern=chapter-01-starter checks/smoke.test.mjs",
     "test:chapter-01": "node checks/chapter-01.test.mjs",
     "test:chapter-02": "node checks/chapter-02.test.mjs",
@@ -19,10 +19,26 @@
     "test:chapter-05": "node checks/chapter-05.test.mjs",
     "test:chapter-06": "node checks/chapter-06.test.mjs",
     "test:chapter-07": "node checks/chapter-07.test.mjs",
-    "typecheck": "tsc --project tsconfig.json"
+    "typecheck": "tsc --project tsconfig.json",
+    "web": "npm run web:build && npm run web:server",
+    "web:handwriting": "npm run web:build:handwriting && npm run web:server:handwriting",
+    "web:build": "vite build --configLoader native --mode reference",
+    "web:build:handwriting": "vite build --configLoader native --mode handlewriting",
+    "web:server": "node reference/src/server/main.ts",
+    "web:server:handwriting": "node handlewriting/src/server/main.ts",
+    "typecheck:web": "tsc --project tsconfig.web.json",
+    "test:chapter-08": "node checks/chapter-08.test.mjs",
+    "test:chapter-09": "node checks/chapter-09.test.mjs"
   },
   "devDependencies": {
     "@types/node": "22.20.4",
-    "typescript": "5.8.3"
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.7",
+    "typescript": "5.8.3",
+    "vite": "7.3.8"
+  },
+  "dependencies": {
+    "react": "19.2.9",
+    "react-dom": "19.2.9"
   }
 }

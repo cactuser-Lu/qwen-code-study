@@ -5,6 +5,7 @@ import type { ModelPort } from "./model-port.ts";
 export interface ChatCompletionsOptions {
   readonly endpoint: URL;
   readonly model: string;
+  readonly apiKey?: string;
 }
 
 function toChatMessage(message: Message) {
@@ -92,7 +93,12 @@ export function createChatCompletionsModel(options: ChatCompletionsOptions): Mod
     async *stream(request): AsyncGenerator<ModelFrame> {
       const response = await fetch(options.endpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "text/event-stream",
+          ...(options.apiKey ? { Authorization: `Bearer ${options.apiKey}` } : {}),
+        },
+        redirect: options.apiKey ? "error" : "follow",
         signal: request.signal,
         body: JSON.stringify({
           model: options.model,

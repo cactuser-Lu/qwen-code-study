@@ -69,12 +69,13 @@ flowchart TD
 ```text
 qwen-code-study/
 ├── README.md
-├── docs/                         # 00–05 主线，06–07 进阶
+├── docs/                         # 00–05 主线，06–09 进阶
 ├── fixtures/                     # 笔记、脚本模型场景、预期行为
 ├── checks/                       # 按章节选择的共享验收
 ├── reference/                    # 完整的参考实现
 │   ├── package.json
 │   ├── tsconfig.json
+│   ├── web/                      # 09 章的 React 界面
 │   └── src/
 │       ├── cli/                  # 入口、输出、审批和取消
 │       ├── core/
@@ -85,7 +86,8 @@ qwen-code-study/
 │       ├── tools/                # 注册、验证、执行与两个笔记工具
 │       ├── permissions/
 │       │   └── policy.ts
-│       └── storage/              # NoteWorkspace、TranscriptStore
+│       ├── storage/              # NoteWorkspace、TranscriptStore
+│       └── server/               # 08 章的 HTTP、会话与 SSE
 └── handlewriting/                # 保持相同的配置、接口和 src/ 路径
 ```
 
@@ -105,6 +107,10 @@ qwen-code-study/
 | **05 · 会话与重启恢复** | 追加结构化 JSONL，以用户轮结束标记提交边界。新进程按会话 ID 加载最近完整轮并投影为模型历史。**到这里主线完整。** | 进程 B 的追问请求包含进程 A 的结构化回填结果，旧调用未重跑。给日志附加一段未完成的尾部，仍可恢复到上一次完整轮。 |
 | **06 · 进阶：模型协议适配** | 增加一个 OpenAI-compatible Chat Completions 流适配器。使用回环服务控制分片、工具参数组装、错误和取消。 | 同一模型帧契约可由脚本模型与回环协议实现分别满足。未收到完整参数前，工具无执行。 |
 | **07 · 进阶：事件驱动编排** | 保持模型轮和工具批次的接口，增加单进程事件状态机，用运行 ID 隔离事件并处理结束清理。 | 用同一组场景对比顺序版与事件版的模型请求、审批结果、终止原因和副作用计数。 |
+| **08 · 进阶：Web Shell 服务端** | 在 07 章的 Agent 上增加 Node.js HTTP 宿主，用会话索引管理多份 JSONL，用 SSE 发送 Agent 事件。 | 回环验证会话增删改查、工具回填、重启恢复、同会话冲突和断连取消。 |
+| **09 · 进阶：React Web Shell** | 用 React 接入会话 API 和对话流，通过同一 Node.js 服务提供 Vite 构建产物。 | 构建后读取首页及静态资源。在浏览器验证发送、停止、切换会话和刷新恢复。 |
+
+08、09 章在原调研路线之上增加浏览器宿主。学习版服务监听本机，网页只注册 `read_note`，CLI 仍提供 03 章的写入和审批流程。[第 08 章教程](docs/08-web-shell-server.md) · [第 09 章教程](docs/09-react-web-shell.md)
 
 ### 验收时观察哪一层
 
