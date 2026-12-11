@@ -1,10 +1,14 @@
 import { readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
+import { pathToFileURL } from "node:url";
 import { DEFAULT_MAX_MODEL_ROUNDS, runAgentLoop } from "../core/agent-loop.ts";
+import { createSession } from "../core/session.ts";
 import { createReadNoteModel } from "../model/read-note-scenario.ts";
+import { createRecallNoteModel } from "../model/recall-note-scenario.ts";
 import { ScriptedModel, type ScriptedRounds } from "../model/scripted-model.ts";
 import { createUpdateNoteModel } from "../model/update-note-scenario.ts";
 import { createNoteWorkspace, type Note } from "../storage/note-workspace.ts";
+import { openTranscriptStore } from "../storage/transcript-store.ts";
 import { createReadNoteTool } from "../tools/read-note.ts";
 import { createToolRegistry, type Tool } from "../tools/tool-registry.ts";
 import { createUpdateNoteTool } from "../tools/update-note.ts";
@@ -24,6 +28,8 @@ const help = [
   `  ${command} --prompt "读取入职笔记"`,
   `  ${command} --prompt "读取入职笔记" --scenario read-note`,
   `  ${command} --prompt "修改入职笔记标题" --scenario update-note [--approval approve|deny]`,
+  `  ${command} --prompt "上次标题改成了什么" --scenario recall-note --session <id> --transcript <path>`,
+  "  --session <id> --transcript <path>  记录完整轮次，并在下次启动时恢复该会话",
   `  --max-model-rounds <n>  每次请求的模型轮数上限（默认 ${DEFAULT_MAX_MODEL_ROUNDS}）`,
 ].join("\n");
 
@@ -37,6 +43,8 @@ async function main() {
         prompt: { type: "string" },
         scenario: { type: "string" },
         approval: { type: "string" },
+        session: { type: "string" },
+        transcript: { type: "string" },
         "max-model-rounds": { type: "string" },
       },
     }).values;
@@ -45,13 +53,18 @@ async function main() {
       return;
     }
     if (!args.prompt?.trim()) throw new Error("请使用 --prompt <text> 提供一段提示词。");
-    if (args.scenario !== undefined && args.scenario !== "read-note" && args.scenario !== "update-note") {
+    if (args.scenario !== undefined && args.scenario !== "read-note" &&
+        args.scenario !== "update-note" && args.scenario !== "recall-note") {
       throw new Error("未知 --scenario。");
     }
     if (args.approval !== undefined && (
       args.scenario !== "update-note" || (args.approval !== "approve" && args.approval !== "deny")
     )) {
       throw new Error("仅 update-note 接受 --approval approve 或 --approval deny。");
+    }
+    if ((args.session !== undefined || args.transcript !== undefined) &&
+        (!args.session?.trim() || !args.transcript?.trim())) {
+      throw new Error("--session 和 --transcript 需要同时提供。");
     }
     const rawBudget = args["max-model-rounds"];
     if (rawBudget !== undefined) {
@@ -82,16 +95,26 @@ async function main() {
     } else if (args.scenario === "update-note") {
       model = createUpdateNoteModel();
       tools.push(createReadNoteTool(workspace), createUpdateNoteTool(workspace));
+    } else if (args.scenario === "recall-note") {
+      model = createRecallNoteModel();
     }
     const approval = args.approval === undefined ? undefined : {
       request: async () => args.approval === "approve",
     };
+    let transcript;
+    let session;
+    if (args.transcript !== undefined && args.session !== undefined) {
+      transcript = openTranscriptStore(pathToFileURL(args.transcript));
+      session = createSession(args.session, await transcript.load(args.session));
+    }
 
     let hasText = false;
     for await (const event of runAgentLoop({
       prompt: args.prompt,
       model,
       notes: fixture.notes,
+      session,
+      transcript,
       registry: createToolRegistry(tools),
       approval,
       signal: controller.signal,

@@ -10,12 +10,13 @@
   "scripts": {
     "study:reference": "node reference/src/cli/main.ts",
     "study:handwriting": "node handlewriting/src/cli/main.ts",
-    "test": "node --test --test-skip-pattern=chapter-01-starter checks/smoke.test.mjs checks/chapter-01.test.mjs checks/chapter-02.test.mjs checks/chapter-03.test.mjs checks/chapter-04.test.mjs",
+    "test": "node --test --test-skip-pattern=chapter-01-starter checks/smoke.test.mjs checks/chapter-01.test.mjs checks/chapter-02.test.mjs checks/chapter-03.test.mjs checks/chapter-04.test.mjs checks/chapter-05.test.mjs",
     "test:starter": "node --test --test-name-pattern=chapter-01-starter checks/smoke.test.mjs",
     "test:chapter-01": "node checks/chapter-01.test.mjs",
     "test:chapter-02": "node checks/chapter-02.test.mjs",
     "test:chapter-03": "node checks/chapter-03.test.mjs",
     "test:chapter-04": "node checks/chapter-04.test.mjs",
+    "test:chapter-05": "node checks/chapter-05.test.mjs",
     "typecheck": "tsc --project tsconfig.json"
   },
   "devDependencies": {

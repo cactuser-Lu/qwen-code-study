@@ -6,8 +6,8 @@ export interface Session {
   append(message: Message): void;
 }
 
-export function createSession(id: string): Session {
-  const messages: Message[] = [];
+export function createSession(id: string, history: readonly Message[] = []): Session {
+  const messages = [...history];
 
   return {
     id,

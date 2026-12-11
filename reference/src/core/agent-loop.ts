@@ -1,6 +1,7 @@
 import type { ModelPort } from "../model/model-port.ts";
 import type { ApprovalPort, PermissionPolicy } from "../permissions/policy.ts";
 import type { Note } from "../storage/note-workspace.ts";
+import type { TranscriptStore } from "../storage/transcript-store.ts";
 import { createToolRegistry, type ToolRegistry } from "../tools/tool-registry.ts";
 import { runTool } from "../tools/tool-runner.ts";
 import { readUntilAborted } from "./abort.ts";
@@ -17,6 +18,7 @@ export interface RunTurnInput {
   readonly policy?: PermissionPolicy;
   readonly approval?: ApprovalPort;
   readonly maxModelRounds?: number;
+  readonly transcript?: TranscriptStore;
 }
 
 export const DEFAULT_MAX_MODEL_ROUNDS = 8;
@@ -30,6 +32,7 @@ export async function* runAgentLoop(input: RunTurnInput): AsyncGenerator<AgentEv
   const registry = input.registry ?? createToolRegistry([]);
   const settledCalls = new Map<string, { call: ToolCall; result: ToolResult }>();
   const { signal } = input;
+  const firstNewMessage = session.messages.length;
 
   try {
     signal.throwIfAborted();
@@ -64,6 +67,9 @@ export async function* runAgentLoop(input: RunTurnInput): AsyncGenerator<AgentEv
       if (!modelEnded) throw new Error("模型流在收到 model_end 前结束。");
       session.append({ role: "assistant", content: assistantText, toolCalls: [...calls.values()] });
       if (calls.size === 0) {
+        if (input.transcript !== undefined) {
+          await input.transcript.appendTurn(session.id, session.messages.slice(firstNewMessage));
+        }
         yield { type: "turn_end", reason: "completed" };
         return;
       }
