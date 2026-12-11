@@ -3,6 +3,8 @@ import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
 import { DEFAULT_MAX_MODEL_ROUNDS, runAgentLoop } from "../core/agent-loop.ts";
 import { createSession } from "../core/session.ts";
+import { createChatCompletionsModel } from "../model/chat-completions.ts";
+import type { ModelPort } from "../model/model-port.ts";
 import { createReadNoteModel } from "../model/read-note-scenario.ts";
 import { createRecallNoteModel } from "../model/recall-note-scenario.ts";
 import { ScriptedModel, type ScriptedRounds } from "../model/scripted-model.ts";
@@ -30,11 +32,13 @@ const help = [
   `  ${command} --prompt "修改入职笔记标题" --scenario update-note [--approval approve|deny]`,
   `  ${command} --prompt "上次标题改成了什么" --scenario recall-note --session <id> --transcript <path>`,
   "  --session <id> --transcript <path>  记录完整轮次，并在下次启动时恢复该会话",
+  "  --chat-endpoint <url> --chat-model <name>  使用 Chat Completions 流（默认 study-model）",
   `  --max-model-rounds <n>  每次请求的模型轮数上限（默认 ${DEFAULT_MAX_MODEL_ROUNDS}）`,
 ].join("\n");
 
 async function main() {
   let args;
+  let chatEndpoint: URL | undefined;
   let maxModelRounds = DEFAULT_MAX_MODEL_ROUNDS;
   try {
     args = parseArgs({
@@ -45,6 +49,8 @@ async function main() {
         approval: { type: "string" },
         session: { type: "string" },
         transcript: { type: "string" },
+        "chat-endpoint": { type: "string" },
+        "chat-model": { type: "string" },
         "max-model-rounds": { type: "string" },
       },
     }).values;
@@ -65,6 +71,15 @@ async function main() {
     if ((args.session !== undefined || args.transcript !== undefined) &&
         (!args.session?.trim() || !args.transcript?.trim())) {
       throw new Error("--session 和 --transcript 需要同时提供。");
+    }
+    if (args["chat-endpoint"] !== undefined) {
+      chatEndpoint = new URL(args["chat-endpoint"]);
+      if (chatEndpoint.protocol !== "http:" && chatEndpoint.protocol !== "https:") {
+        throw new Error("--chat-endpoint 需要 HTTP 或 HTTPS URL。");
+      }
+    }
+    if (args["chat-model"] !== undefined && (!chatEndpoint || !args["chat-model"].trim())) {
+      throw new Error("--chat-model 需要非空模型名，并与 --chat-endpoint 一起使用。");
     }
     const rawBudget = args["max-model-rounds"];
     if (rawBudget !== undefined) {
@@ -87,7 +102,7 @@ async function main() {
     const fixturePath = new URL("../../../fixtures/onboarding.json", import.meta.url);
     const fixture = JSON.parse(await readFile(fixturePath, "utf8")) as OnboardingFixture;
     const workspace = createNoteWorkspace(fixture.notes);
-    let model = new ScriptedModel(fixture.model.rounds);
+    let model: ModelPort = new ScriptedModel(fixture.model.rounds);
     const tools: Tool[] = [];
     if (args.scenario === "read-note") {
       model = createReadNoteModel();
@@ -97,6 +112,9 @@ async function main() {
       tools.push(createReadNoteTool(workspace), createUpdateNoteTool(workspace));
     } else if (args.scenario === "recall-note") {
       model = createRecallNoteModel();
+    }
+    if (chatEndpoint !== undefined) {
+      model = createChatCompletionsModel({ endpoint: chatEndpoint, model: args["chat-model"] ?? "study-model" });
     }
     const approval = args.approval === undefined ? undefined : {
       request: async () => args.approval === "approve",
